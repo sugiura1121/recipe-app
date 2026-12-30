@@ -54,8 +54,8 @@ mark{background:var(--yolk);color:inherit;border-radius:3px;padding:0 2px}
 .none{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--sub)}
 .add{position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));min-height:54px;border-radius:14px;background:var(--red);color:var(--onred);font-weight:700;font-size:17px;box-shadow:0 6px 18px #0004}
 /* 写真は丸いお皿の形で見せる */
-.plate{display:block;position:relative;height:100%;background:#b9a68e}
-.plate img{position:absolute;inset:0;margin:auto;height:86%;width:auto;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 5px 12px #0003}
+.plate{display:block;position:relative;height:100%}
+.plate img{position:absolute;inset:0;margin:auto;width:65%;height:auto;aspect-ratio:1;border-radius:50%}
 /* 詳細 */
 .hero{aspect-ratio:4/3;position:relative}
 .bar{position:absolute;inset:calc(12px + env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between}
@@ -159,7 +159,7 @@ const D={
  curry:['#1f7a86','#fff','#fff',()=>`<path d="M100 40a60 60 0 0 1 0 120q-18-30-6-60t6-60" fill="#8a4a15"/><path d="M96 46a54 54 0 0 0 0 108q-16-28-4-54t4-54" fill="#fffdf4"/><g transform="translate(29 0)">${spread(9,27,box(['#ef8a2b','#f0cc7a','#6d3510'],15,13,5),2).replace(/translate\(([\d.]+) ([\d.]+)\)/g,(m,x,y)=>`translate(${x} ${100+(y-100)*1.5})`)}</g>`],
  none:['#b9a68e','#fff','#f3efe6',()=>'']};
 const dish=k=>{const [t,rim,inn,f]=D[k]||D.none;return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-80-80h360v360h-360z" fill="${t}"/><circle cx="107" cy="110" r="80" fill="#0003"/><circle cx="100" cy="100" r="80" fill="${rim}"/><circle cx="100" cy="100" r="65" fill="${inn}" stroke="#0002" stroke-width="2"/>${f()}</svg>`};
-const pic=r=>r.photo&&!r.photo.startsWith('data:')?`<span class="plate"><img data-ph="${esc(r.photo)}" alt=""></span>`:r.photo?`<span class="plate"><img src="${esc(r.photo)}" alt=""></span>`:dish(r.art);
+const pic=r=>r.photo&&!r.photo.startsWith('data:')?`<span class="plate">${dish()}<img data-ph="${esc(r.photo)}" alt=""></span>`:r.photo?`<span class="plate">${dish()}<img src="${esc(r.photo)}" alt=""></span>`:dish(r.art);
 
 /* ---------- サンプルのレシピ ---------- */
 const I=s=>s.split('/ ').map(x=>{const [n,a]=x.trim().split(':');return{n,a}});
