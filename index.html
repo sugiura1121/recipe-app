@@ -53,6 +53,9 @@ svg,img{display:block;width:100%;height:100%;object-fit:cover}
 mark{background:var(--yolk);color:inherit;border-radius:3px;padding:0 2px}
 .none{grid-column:1/-1;padding:40px 0;text-align:center;color:var(--sub)}
 .add{position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));min-height:54px;border-radius:14px;background:var(--red);color:var(--onred);font-weight:700;font-size:17px;box-shadow:0 6px 18px #0004}
+/* 写真は丸いお皿の形で見せる */
+.plate{display:block;position:relative;height:100%;background:#b9a68e}
+.plate img{position:absolute;inset:0;margin:auto;height:86%;width:auto;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:#fff;box-shadow:0 5px 12px #0003}
 /* 詳細 */
 .hero{aspect-ratio:4/3;position:relative}
 .bar{position:absolute;inset:calc(12px + env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between}
@@ -82,7 +85,7 @@ form{padding:16px 16px 60px;display:grid;gap:24px}
 .f>label,.f>p{display:block;font-weight:700;margin-bottom:6px}
 .f em{font-style:normal;font-weight:400;color:var(--sub);font-size:14px;margin-left:6px}
 .photo{display:block;position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--field);cursor:pointer}
-.photo i{display:block;height:100%}.photo span{position:absolute;inset:auto 12px 12px auto;background:var(--bg);padding:9px 16px;border-radius:22px;font-weight:700}
+.photo i{display:block;height:100%}.photo>span{position:absolute;inset:auto 12px 12px auto;background:var(--bg);padding:9px 16px;border-radius:22px;font-weight:700}
 .photo input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
 .photo:focus-within{outline:3px solid var(--red)}
 .row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) 40px;gap:8px;margin-bottom:8px}
@@ -93,6 +96,14 @@ dialog{border:0;border-radius:16px;padding:22px;width:min(320px,88vw);background
 dialog::backdrop{background:#0008}
 dialog div{display:flex;justify-content:flex-end;gap:22px;margin-top:14px}
 dialog button{font-weight:700}dialog #yes{color:var(--red)}
+#crop{width:min(380px,94vw);padding:18px}
+#crop h2{font-size:19px;font-weight:900}#crop p{color:var(--sub);font-size:14px}
+#stage{display:block;position:relative;aspect-ratio:1;margin-top:12px;border-radius:14px;overflow:hidden;background:#000;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage img{position:absolute;max-width:none;object-fit:fill;pointer-events:none;-webkit-user-drag:none}
+#stage::after{content:"";position:absolute;inset:5%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 400px #0009;pointer-events:none}
+#crop label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;margin-top:12px;font-weight:700}
+#zoom{padding:0;min-height:44px;background:none;accent-color:var(--red)}
+#use{background:var(--red);color:var(--onred);border-radius:22px;padding:0 20px}
 #toast{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;z-index:5}
 #toast:empty{display:none}
 @media(min-width:480px) and (min-height:600px){body{padding:20px 0}#app{border-radius:32px;max-height:900px}}
@@ -123,6 +134,10 @@ dialog button{font-weight:700}dialog #yes{color:var(--red)}
   <div id="toast" role="status"></div>
 </main>
 <dialog id="dlg"><p id="msg"></p><div><button id="no">やめる</button><button id="yes"></button></div></dialog>
+<dialog id="crop" aria-labelledby="croph"><h2 id="croph">写真の位置を決める</h2><p>指で動かして、丸の中に入れたいところを合わせてください。2本指で拡大できます。</p>
+<div id="stage" tabindex="0" role="group" aria-label="写真の位置。矢印キーでも動かせます"></div>
+<label>大きさ<input id="zoom" type="range" min="1" max="5" step="0.01"></label>
+<div><button id="uncrop">やめる</button><button id="use">これにする</button></div></dialog>
 <script src="config.js?v=20261228"></script>
 <script>
 {
@@ -144,7 +159,7 @@ const D={
  curry:['#1f7a86','#fff','#fff',()=>`<path d="M100 40a60 60 0 0 1 0 120q-18-30-6-60t6-60" fill="#8a4a15"/><path d="M96 46a54 54 0 0 0 0 108q-16-28-4-54t4-54" fill="#fffdf4"/><g transform="translate(29 0)">${spread(9,27,box(['#ef8a2b','#f0cc7a','#6d3510'],15,13,5),2).replace(/translate\(([\d.]+) ([\d.]+)\)/g,(m,x,y)=>`translate(${x} ${100+(y-100)*1.5})`)}</g>`],
  none:['#b9a68e','#fff','#f3efe6',()=>'']};
 const dish=k=>{const [t,rim,inn,f]=D[k]||D.none;return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-80-80h360v360h-360z" fill="${t}"/><circle cx="107" cy="110" r="80" fill="#0003"/><circle cx="100" cy="100" r="80" fill="${rim}"/><circle cx="100" cy="100" r="65" fill="${inn}" stroke="#0002" stroke-width="2"/>${f()}</svg>`};
-const pic=r=>r.photo&&!r.photo.startsWith('data:')?`<img data-ph="${esc(r.photo)}" alt="">`:r.photo?`<img src="${esc(r.photo)}" alt="">`:dish(r.art);
+const pic=r=>r.photo&&!r.photo.startsWith('data:')?`<span class="plate"><img data-ph="${esc(r.photo)}" alt=""></span>`:r.photo?`<span class="plate"><img src="${esc(r.photo)}" alt=""></span>`:dish(r.art);
 
 /* ---------- サンプルのレシピ ---------- */
 const I=s=>s.split('/ ').map(x=>{const [n,a]=x.trim().split(':');return{n,a}});
@@ -228,7 +243,7 @@ function edit(){
   const f=S.form;
   $('edit').innerHTML=`<div class="head"><button data-a="cancel">キャンセル</button><h2>${f.id?'レシピを編集':'新しいレシピ'}</h2><button class="save" data-a="save">保存</button></div>
   <form id="form" novalidate>
-  <label class="photo"><i id="ph">${pic(f)}</i><span>${f.photo?'写真を変える':'写真を選ぶ'}</span><input id="photo" type="file" accept="image/*" aria-label="写真を選ぶ"></label>
+  <div><label class="photo"><i id="ph">${pic(f)}</i><span id="phl">${f.photo?'写真を変える':'写真を選ぶ'}</span><input id="photo" type="file" accept="image/*" aria-label="写真を選ぶ"></label><button type="button" class="more" id="adjust" data-a="adjust"${f.photo?'':' hidden'}>位置と大きさを調整</button></div>
   <div class="f"><label for="title">料理名</label><input id="title" data-k="title" value="${esc(f.title)}" placeholder="例：豚の生姜焼き"><p class="err" id="err"></p></div>
   <div class="f serve" style="margin:0"><p style="margin:0">何人分</p><div class="step"><button type="button" data-a="fless" aria-label="1人減らす">−</button><b id="fs">${f.serves}人分</b><button type="button" data-a="fplus" aria-label="1人増やす">＋</button></div></div>
   <div class="f"><p>材料</p><div id="rows">${rows()}</div><button type="button" class="more" data-a="row">＋ 材料を追加</button></div>
@@ -246,11 +261,48 @@ let tt;function toast(m){$('toast').textContent=m;clearTimeout(tt);tt=setTimeout
 function ask(m,yes,fn){$('msg').textContent=m;$('yes').textContent=yes;$('yes').onclick=()=>{$('dlg').close();fn()};$('dlg').showModal()}
 $('no').onclick=()=>$('dlg').close();
 
+/* ---------- 写真のどこを丸に入れるか選ぶ ---------- */
+/* C.x, C.y は丸の中心にくる写真上の位置、C.z は拡大率（1 で写真の短い辺が丸にぴったり） */
+let C=null,org=null;const pts=new Map(),RING=.9;
+const unit=()=>$('stage').clientWidth*RING/Math.min(C.w,C.h)*C.z;
+function place(){
+  C.z=Math.min(5,Math.max(1,C.z));const h=Math.min(C.w,C.h)/C.z/2,k=unit(),o=$('stage').clientWidth/2;
+  C.x=Math.min(C.w-h,Math.max(h,C.x));C.y=Math.min(C.h-h,Math.max(h,C.y));
+  Object.assign(C.im.style,{width:C.w*k+'px',height:C.h*k+'px',left:o-C.x*k+'px',top:o-C.y*k+'px'});$('zoom').value=C.z}
+/* 画面の (px,py) にある写真の点を動かさずに拡大する */
+function zoomAt(z,px,py){const b=$('stage').getBoundingClientRect(),dx=px-b.left-b.width/2,dy=py-b.top-b.height/2,k=unit();C.z=Math.min(5,Math.max(1,z));const m=unit();C.x+=dx/k-dx/m;C.y+=dy/k-dy/m;place()}
+async function openCrop(url,at){
+  const im=new Image();im.alt='';im.src=url;await im.decode();
+  const w=im.naturalWidth,h=im.naturalHeight;C={im,url,w,h,x:w/2,y:h/2,z:1,...at};pts.clear();
+  $('stage').replaceChildren(im);if(!$('crop').open)$('crop').showModal();place()}
+const drop=u=>{if(u?.startsWith('blob:'))URL.revokeObjectURL(u)};
+$('uncrop').onclick=()=>$('crop').close();
+$('crop').onclose=()=>{if(C&&C.url!==org?.url)drop(C.url);C=null;$('stage').replaceChildren()};
+$('use').onclick=()=>{
+  const d=Math.min(C.w,C.h)/C.z,n=Math.round(Math.min(900,Math.max(300,d))),c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,n,n);g.drawImage(C.im,C.x-d/2,C.y-d/2,d,d,0,0,n,n);
+  if(org&&org.url!==C.url)drop(org.url);
+  S.form.photo=c.toDataURL('image/jpeg',.85);org={url:C.url,made:S.form.photo,at:{x:C.x,y:C.y,z:C.z}};
+  $('ph').innerHTML=pic(S.form);$('phl').textContent='写真を変える';$('adjust').hidden=false;$('crop').close();snap()};
+$('zoom').oninput=e=>{C.z=+e.target.value;place()};
+$('stage').onpointerdown=e=>{$('stage').setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};
+$('stage').onpointermove=e=>{
+  const p=pts.get(e.pointerId);if(!p||!C)return;const q=[...pts].find(([i])=>i!==e.pointerId)?.[1],n=[e.clientX,e.clientY],k=unit(),s=q?2:1;
+  C.x-=(n[0]-p[0])/k/s;C.y-=(n[1]-p[1])/k/s;pts.set(e.pointerId,n);
+  if(q)zoomAt(C.z*Math.hypot(n[0]-q[0],n[1]-q[1])/(Math.hypot(p[0]-q[0],p[1]-q[1])||1),(n[0]+q[0])/2,(n[1]+q[1])/2);else place()};
+$('stage').onpointerup=$('stage').onpointercancel=e=>pts.delete(e.pointerId);
+$('stage').addEventListener('wheel',e=>{e.preventDefault();zoomAt(C.z*Math.exp(-e.deltaY/300),e.clientX,e.clientY)},{passive:false});
+$('stage').onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();C.x+=d[0]*10/unit();C.y+=d[1]*10/unit();place()};
+addEventListener('resize',()=>C&&place());
+
 const leave=()=>go(get(S.form.id)?'detail':'list');
 const act={
   back:()=>go('list'),edit:()=>openForm(get(S.id)),
   less:()=>{if(S.n>1){S.n--;go('detail',false)}},plus:()=>{S.n++;go('detail',false)},
   fless:()=>{if(S.form.serves>1)$('fs').textContent=--S.form.serves+'人分'},fplus:()=>{$('fs').textContent=++S.form.serves+'人分'},
+  async adjust(){
+    const f=S.form;try{if(org?.made===f.photo)await openCrop(org.url,org.at);else{const u=f.photo.startsWith('data:')?f.photo:await photo(f.photo);if(!u)throw 0;if(S.form===f&&S.view==='edit')await openCrop(u)}}
+    catch{toast('写真を読み込めませんでした')}},
   row:addRow,rm:b=>{S.form.ing.splice(+b.dataset.n,1);$('rows').innerHTML=rows()},
   cancel:()=>JSON.stringify(S.form)===S.orig?leave():ask('入力した内容を破棄しますか？','破棄する',leave),
   del:()=>ask(`「${get(S.id).title}」を削除しますか？元に戻せません。`,'削除する',async()=>{
@@ -284,9 +336,8 @@ $('edit').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.k)S.for
 $('edit').addEventListener('keydown',e=>{const d=e.target.dataset;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!d.p)return;e.preventDefault();const n=+d.n;if(d.p==='n')$('a'+n).focus();else if($('n'+(n+1)))$('n'+(n+1)).focus();else addRow()});
 $('edit').addEventListener('change',async e=>{
   if(e.target.id!=='photo'||!e.target.files[0])return;
-  const u=URL.createObjectURL(e.target.files[0]),im=new Image();im.src=u;
-  try{await im.decode();const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.form.photo=c.toDataURL('image/jpeg',.8);$('ph').innerHTML=pic(S.form)}
-  catch{toast('この写真は読み込めませんでした')}URL.revokeObjectURL(u)});
+  const u=URL.createObjectURL(e.target.files[0]);e.target.value='';
+  try{await openCrop(u)}catch{toast('この写真は読み込めませんでした');drop(u)}});
 
 $('lockf').onsubmit=async e=>{e.preventDefault();key=$('key').value.trim();if(!key)return;$('lockerr').textContent='';$('lockgo').textContent='確認中…';$('lockgo').disabled=true;
   if(await sync()){try{localStorage.setItem('recipe-key',key)}catch{}$('key').value='';$('lock').hidden=true}
